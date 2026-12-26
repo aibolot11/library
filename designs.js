@@ -1,12 +1,5 @@
 // Варианты дизайна. Первый открывается по умолчанию.
 const DESIGNS = {
-rassvet: { name: 'Рассвет', font: 'Lora', arch: 'round', col: 20,
-  css: { wine: '#4a0f22', wine2: '#6d1230', rose: '#f2c4cb', gold: '#e9c48a', soft: '#f8dfe1', ink: '#35101b', scrim: 'rgba(52,9,24,.86)' },
-  books: [['#6d1230','#f0cf98'],['#a3244a','#ffe3c2'],['#cf5c78','#fff1e4'],['#efb3bb','#6d1230'],['#f8ebe3','#a3244a'],['#33495c','#f3cfc4'],['#86a09a','#fff6ec'],['#4a0f22','#f2b9c2']],
-  wall: '#f7ebe6', trim: '#fff8f3', back: '#8c2442', metal: '#d9a866', label: '#fbdfc0', vase: '#fff6f2', orb: '#fff1ef', dome: '#f3cdd0',
-  expo: .95, hemi: ['#fff1f0', '#f0c0c0', 1.1], sun: ['#ffe2c8', 2.2], lamp: ['#ffd9c4', 16],
-  sky: ['#7fa9cf', '#c9c4dc', '#f8c6c4', '#ffe4c9'], clouds: '255,240,236', floor: ['radial', '#fbeeea', '#dd9aa4', '#7a1a38'],
-  bloom: ['#f7c3cc', '#e88a9f', '#fff0ee', '#c43a5e'], fly: ['fall', '#f3a5b5', 70, 1], prop: 'candle', ray: .3 },
 polnoch: { name: 'Полночь', font: 'Lora', arch: 'gothic', col: 8,
   css: { wine: '#0c1a3a', wine2: '#1d3468', rose: '#f3d58c', gold: '#f3d58c', soft: '#dfe6f5', ink: '#111c38', scrim: 'rgba(5,11,28,.88)' },
   books: [['#1f3f7a','#f3d58c'],['#e9e4d4','#1f3f7a'],['#5b7fb8','#fff6dc'],['#7d3350','#f6d9b0'],['#12264e','#cfdcf5'],['#c9a75a','#12264e'],['#3d6f7c','#f4efdc'],['#aebfdd','#12264e']],
@@ -14,6 +7,13 @@ polnoch: { name: 'Полночь', font: 'Lora', arch: 'gothic', col: 8,
   hemi: ['#a9bdf0', '#51639c', 1.7], sun: ['#bcd0ff', 1.5], lamp: ['#ffcf8a', 34],
   sky: ['#050b22', '#0c1b45', '#1f3c78', '#4d6fa8'], stars: true, moon: true, hills: ['#16294f', '#0b1734', 14], floor: ['star', '#20356a', '#2d4785', '#e8c477'],
   bloom: ['#ffffff', '#cfdcff', '#e6e0ff', '#a9c0f5'], fly: ['float', '#ffdf8f', 80, .45], prop: 'candle', hang: 'lantern', ray: .1 },
+rassvet: { name: 'Рассвет', font: 'Lora', arch: 'round', col: 20,
+  css: { wine: '#4a0f22', wine2: '#6d1230', rose: '#f2c4cb', gold: '#e9c48a', soft: '#f8dfe1', ink: '#35101b', scrim: 'rgba(52,9,24,.86)' },
+  books: [['#6d1230','#f0cf98'],['#a3244a','#ffe3c2'],['#cf5c78','#fff1e4'],['#efb3bb','#6d1230'],['#f8ebe3','#a3244a'],['#33495c','#f3cfc4'],['#86a09a','#fff6ec'],['#4a0f22','#f2b9c2']],
+  wall: '#f7ebe6', trim: '#fff8f3', back: '#8c2442', metal: '#d9a866', label: '#fbdfc0', vase: '#fff6f2', orb: '#fff1ef', dome: '#f3cdd0',
+  expo: .95, hemi: ['#fff1f0', '#f0c0c0', 1.1], sun: ['#ffe2c8', 2.2], lamp: ['#ffd9c4', 16],
+  sky: ['#7fa9cf', '#c9c4dc', '#f8c6c4', '#ffe4c9'], clouds: '255,240,236', floor: ['radial', '#fbeeea', '#dd9aa4', '#7a1a38'],
+  bloom: ['#f7c3cc', '#e88a9f', '#fff0ee', '#c43a5e'], fly: ['fall', '#f3a5b5', 70, 1], prop: 'candle', ray: .3 },
 kabinet: { name: 'Кабинет', font: 'Lora', arch: 'flat', col: 4,
   css: { wine: '#2c1810', wine2: '#6b2a1a', rose: '#d9b27a', gold: '#e3bd7e', soft: '#efe0c8', ink: '#2c1810', scrim: 'rgba(24,12,7,.87)' },
   books: [['#6b2018','#e8c27c'],['#1f4a3d','#e8c27c'],['#8a5a2b','#f7e6c4'],['#22344f','#e0bd80'],['#d8c4a0','#5a2414'],['#40221a','#dcae6a'],['#9c4a2a','#f9e4bd'],['#5c6340','#f2e2b8']],
@@ -36,5 +36,5 @@ led: { name: 'Лёд', font: 'Lora', arch: 'gothic', col: 6, crystal: true,
   sky: ['#0f4a74', '#3f93b0', '#a8dbe0', '#ffe2e4'], stars: true, aurora: true, hills: ['#bfe0ec', '#eefaff', 34, true], floor: ['ice', '#d3edf6', '#b4deec', '#ffffff'],
   bloom: ['#ffffff', '#d3f1fb', '#ffd3e0', '#a5dcee'], fly: ['fall', '#ffffff', 150, .6], prop: 'crystal', hang: 'icicle', ray: .25 },
 };
-let DKEY = location.hash.slice(1); if (!DESIGNS[DKEY]) { try { DKEY = localStorage.getItem('design'); } catch {} } if (!DESIGNS[DKEY]) DKEY = 'rassvet';
+let DKEY = location.hash.slice(1); if (!DESIGNS[DKEY]) { try { DKEY = localStorage.getItem('design'); } catch {} } if (!DESIGNS[DKEY]) DKEY = Object.keys(DESIGNS)[0];
 let DS = DESIGNS[DKEY];
