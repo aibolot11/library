@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Библиотека о ней</title>
+<meta name="claude:search" content="Трёхмерная библиотека-ротонда с окнами и книжными арками в пяти дизайнах на выбор: розовый рассвет, звёздная полночь, деревянный кабинет, оранжерея и ледяной дворец. Посетитель осматривается, выбирает любую из 582 книг в восемнадцати залах на трёх этажах, книга слетает с полки, раскрывается и листается. Все книги состоят из красивых слов и комплиментов о ней. Есть каталог с поиском и случайная книга. 3D library, romantic gift, compliments, love letters.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Philosopher&family=Playfair+Display&family=Tenor+Sans&family=Yeseva+One&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap">
+<style>
+:root{color-scheme:light;--wine:#4a0f22;--wine2:#6d1230;--rose:#f2c4cb;--paper:#fffaf6;--ink:#35101b;--gold:#e9c48a;--soft:#f8dfe1;--scrim:rgba(52,9,24,.86);--head:Forum,"Times New Roman",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--wine);color:var(--ink);font:17px/1.55 Literata,Georgia,serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#hall{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#hall.drag{cursor:grabbing}#hall.on{cursor:pointer}
+header{z-index:0;position:fixed;left:0;right:0;top:0;background:var(--wine);color:#fdeeed;padding:14px max(2vw,16px) 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px}
+h1{font:400 clamp(34px,4.4vw,46px)/1 var(--head);margin:0}
+header p{margin:0;font-size:16px;line-height:1.4;color:var(--rose)}
+#looks{display:flex;overflow-x:auto;scrollbar-width:none;margin-left:auto;gap:4px;align-self:center}
+#looks button{flex:none;display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:16px;border:1px solid transparent;color:#fff}
+#looks button[aria-pressed=true]{border-color:var(--gold)}
+#looks i{width:24px;height:24px;border-radius:50%;border:2px solid #fff}
+@media(max-width:1400px){header p{display:none}}
+body:has(#reader.on) :is(nav,header,#lift)>*{opacity:0}
+body:has(#reader.on) #lift{visibility:hidden}
+#tip{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--paper);color:var(--wine);font:400 22px/1.2 var(--head);padding:10px 20px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90vw;text-align:center}
+#tip.on{opacity:1}
+#lift{position:fixed;left:max(2vw,8px);bottom:66px;display:flex;align-items:center;background:var(--wine);color:#fff;font:400 18px/1 var(--head);padding-left:14px}#lift button:first-child{margin-left:12px}
+#lift button{width:44px;font:400 20px/1 var(--head)}#lift button:hover{color:var(--gold)}#lift button[aria-pressed=true]{background:var(--rose);color:var(--wine)}
+#hall{transition:opacity .35s,transform .35s}#hall.up{opacity:0;transform:translateY(9%)}#hall.down{opacity:0;transform:translateY(-9%)}
+@media(prefers-reduced-motion:reduce){#hall{transition:none}}
+#jump{display:flex;overflow-x:auto;gap:4px;padding:10px 20px 0}#jump button{flex:none;padding:6px 10px;color:var(--wine2);font:400 18px/1 var(--head);border-bottom:1px solid var(--wine2)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--wine);color:#fdeeed;display:flex;align-items:center;padding:6px max(2vw,8px)}
+#halls{display:flex;overflow-x:auto;flex:1;scrollbar-width:none}
+nav button{flex:none;padding:8px 14px;font:400 19px/1 var(--head);border-bottom:2px solid transparent}
+nav button:hover,nav button[aria-pressed=true]{color:var(--gold)}
+nav button[aria-pressed=true]{border-color:var(--gold)}
+nav .act{background:var(--rose);color:var(--wine);margin-left:8px}
+nav .act:hover{background:#fff;color:var(--wine)}
+#reader{position:fixed;inset:0;background:var(--scrim);visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
+#reader.on{visibility:visible;opacity:1;transition:opacity .3s}
+#book{position:absolute;perspective:2200px}
+.pg,.leaf,.face{position:absolute;top:0;height:100%}
+.pg,.face{background:var(--paper);overflow:hidden}
+.face{inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{transform:rotateY(180deg)}
+.leaf{transform-style:preserve-3d;transform-origin:0 50%;z-index:2}
+.l{background:linear-gradient(90deg,#fffaf6 78%,#ecd8d2)}
+.r{background:linear-gradient(270deg,#fffaf6 78%,#ecd8d2)}
+.in{position:absolute;inset:0;padding:11% 12%;display:flex;flex-direction:column;justify-content:center;font-size:var(--fs);line-height:1.6}
+.in p{margin:0;hyphens:auto}
+.in .first::first-letter{font:400 3.1em/.8 var(--head);float:left;padding:.06em .1em 0 0;color:var(--wine2)}
+.in .num{position:absolute;bottom:5%;left:0;right:0;text-align:center;font-size:14px;color:var(--ink);opacity:.7}
+.in.t{text-align:center;align-items:center}
+.in h2{font:400 calc(var(--fs)*2)/1.1 var(--head);margin:0 0 .5em;color:var(--wine2);max-width:100%}
+.in.t p{color:var(--ink)}
+.you{background:var(--wine2)!important;color:#fff3ef}
+.you p{font:400 calc(var(--fs)*1.45)/1.35 var(--head);text-align:center}
+.you .num{color:#fff}
+.in.verse{padding-inline:7%;align-items:center}.verse p{font-size:calc(var(--fs)*.8);line-height:1.85;hyphens:none}
+.fr svg{width:78%;height:auto;margin:auto;display:block}
+.face canvas{width:100%;height:100%;display:block}
+.ctl{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:6px;color:#fdeeed}
+.ctl button{padding:8px 16px;font:400 19px/1 var(--head)}
+.ctl button:hover{color:var(--gold)}.ctl button:disabled{opacity:.35;cursor:default}
+#close{position:absolute;right:12px;top:8px;color:#fdeeed;padding:8px 14px;font:400 19px/1 var(--head);z-index:3}
+#cat{border:0;padding:0;margin:0 0 0 auto;width:min(560px,100vw);height:100%;max-height:none;max-width:none;background:var(--paper);color:var(--ink)}
+#cat::backdrop{background:var(--scrim)}
+#cat .top{position:sticky;top:0;background:var(--wine);color:#fdeeed;padding:14px 20px 16px;z-index:1}
+#cat .top div{display:flex;justify-content:space-between;align-items:center}
+#cat h2{font:400 32px/1 var(--head);margin:0}
+#q{width:100%;height:46px;border:0;padding:0 14px;font-size:17px;background:#fff;color:var(--ink);margin-top:8px;border-radius:0}
+#list{padding:4px 20px 40px}
+#list h3{scroll-margin-top:130px;font:400 26px/1 var(--head);color:var(--wine2);margin:28px 0 8px}
+#list button{display:inline-flex;align-items:center;padding:6px 12px;margin:0 6px 6px 0;vertical-align:top;background:var(--soft);text-align:left}
+#list button.big{background:var(--wine2);color:#fff3ef;font:400 19px/1.1 var(--head)}
+#list button:hover{background:var(--rose);color:var(--wine)}
+#list button.read::after{content:"прочитано";font:italic 13px Literata,serif;margin-left:8px;opacity:.8}
+@media(max-width:640px){nav button{padding:8px 11px;font-size:18px}nav .act{margin-left:4px}}
+@media(max-height:480px){header p{display:none}}
+</style>
+</head>
+<body>
+<canvas id="hall" aria-label="Трёхмерный зал библиотеки. Все книги есть и в каталоге."></canvas>
+<header><h1>Библиотека о ней</h1><p id="lead">Здесь 582 книги о том, какая она. Снимите с полки любую.</p><div id="looks" role="group" aria-label="Дизайн зала"></div></header>
+<div id="tip"></div>
+<div id="lift" role="group" aria-label="Этаж"></div>
+<nav aria-label="Залы"><div id="halls"></div><button class="act" id="rnd">Наугад</button><button class="act" id="catb">Каталог</button></nav>
+<div id="reader" role="dialog" aria-modal="true" aria-label="Книга">
+  <button id="close">Вернуть на полку</button>
+  <div id="book" aria-live="polite"></div>
+  <div class="ctl"><button id="prev">Назад</button><span id="pos"></span><button id="next">Дальше</button></div>
+</div>
+<dialog id="cat" aria-label="Каталог"><div class="top"><div><h2>Каталог</h2><button id="catx">Закрыть</button></div><input id="q" type="search" placeholder="Название или слово" aria-label="Поиск по каталогу"></div><div id="jump"></div><div id="list"></div></dialog>
+<script src="books.js"></script>
+<script src="books2.js"></script>
+<script src="designs.js"></script>
+<script src="reader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="hall.js"></script>
+</body>
+</html>
