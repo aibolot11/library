@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const HEAD = () => `"${DS.font}",Forum,"Times New Roman",serif`;
+const HEAD = () => `"${DS.font}",Georgia,serif`;
 
 const BOOKS = HALLS.flatMap((h, hi) => [
   ...h.books.map(b => ({ hall: hi, big: true, title: b[0], pages: b.slice(1) })),
@@ -15,6 +15,7 @@ function paint() { // цвета книг и интерфейса из выбр�
   $('looks').innerHTML = Object.entries(DESIGNS).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === DKEY}"><i style="background:linear-gradient(135deg,${d.wall} 50%,${d.back} 50%)"></i>${d.name}</button>`).join('');
 }
 paint();
+$('drift').innerHTML = calm ? '' : Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-duration:${9 + (i * 7) % 8}s;animation-delay:-${(i * 13) % 17}s;scale:${.6 + (i * 5 % 7) / 8}"></i>`).join('');
 let rebuild = null; // hall.js перестраивает зал
 $('looks').onclick = e => { const t = e.target.closest('[data-d]'); if (!t || R.b || R.busy || t.dataset.d === DKEY) return;
   DKEY = t.dataset.d; DS = DESIGNS[DKEY]; try { localStorage.setItem('design', DKEY); } catch {} history.replaceState(null, '', '#' + DKEY);
@@ -30,7 +31,7 @@ function flower(id) {
   return out;
 }
 const flowerSvg = b => { const c = parseInt(b.color[0].slice(1, 3), 16) * .3 + parseInt(b.color[0].slice(3, 5), 16) * .6 + parseInt(b.color[0].slice(5), 16) * .1 > 150 ? DS.css.wine2 : b.color[0];
-  return `<svg viewBox="-110 -110 220 220" aria-hidden="true">${flower(b.id).map(p => `<path d="${p.d}" transform="rotate(${p.a})" fill="${c}" fill-opacity=".13" stroke="${c}" stroke-width="1"/>`).join('')}</svg>`; };
+  return `<svg viewBox="-110 -110 220 220" aria-hidden="true"><defs><radialGradient id="g${b.id}" gradientUnits="userSpaceOnUse" r="100" cx="0" cy="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".55" stop-color="${c}" stop-opacity=".3"/><stop offset="1" stop-color="${c}" stop-opacity=".12"/></radialGradient></defs>${flower(b.id).map((p, i) => `<path d="${p.d}" transform="rotate(${p.a})" pathLength="1" style="animation-delay:${(i * .018).toFixed(3)}s" fill="url(#g${b.id})" stroke="${c}" stroke-width=".8"/>`).join('')}<circle r="7" fill="#e9b949" stroke="${c}" stroke-width=".6"/></svg>`; };
 
 function wrap(c, text, max) {
   const out = []; let s = '';
@@ -38,7 +39,7 @@ function wrap(c, text, max) {
   return [...out, s];
 }
 function fit(c, text, w, size, maxLines) {
-  for (;; size -= 2) { c.font = `${size}px ${HEAD()}`; const l = wrap(c, text, w); if (size < 14 || (l.length <= maxLines && l.every(s => c.measureText(s).width <= w))) return [l, size]; }
+  for (;; size -= 2) { c.font = `600 ${size}px ${HEAD()}`; const l = wrap(c, text, w); if (size < 14 || (l.length <= maxLines && l.every(s => c.measureText(s).width <= w))) return [l, size]; }
 }
 function coverCanvas(b) {
   const k = document.createElement('canvas'), c = k.getContext('2d'); k.width = 560; k.height = 800;
@@ -56,14 +57,17 @@ function coverCanvas(b) {
 
 // Страницы
 const num = n => `<span class="num">${n}</span>`;
+const lines = (t, d = .35) => t.split('\n').map((l, i) => l ? `<span style="animation-delay:${(d + i * .07).toFixed(2)}s">${l}</span>` : '<span class="gap"></span>').join('');
+function page(b, p, n) {
+  if (p.k === 'title') return `<div class="in t"><h2>${b.title}</h2>${b.big ? '' : `<p class="own${b.pages[0].includes('\n') ? ' lines' : ''}">${b.pages[0].includes('\n') ? lines(b.pages[0]) : b.pages[0]}</p>`}<p class="hall">Зал «${HALLS[b.hall].name}»</p>${num(n)}</div>`;
+  if (p.k === 'plate') return `<div class="in plate">${flowerSvg(b)}<p>Цветок этой книги</p>${num(n)}</div>`;
+  if (p.k === 'you') return `<div class="in you"><p>${p.t}</p>${num(n)}</div>`;
+  if (p.k === 'poem') return `<div class="in verse">${p.head ? `<h3>${p.head}</h3>` : ''}<p class="lines">${lines(p.t)}</p>${p.last ? `<p class="by">${p.by}</p>` : ''}${num(n)}</div>`;
+  return `<div class="in"><p class="first">${p.t}</p>${num(n)}</div>`;
+}
 function pagesOf(b, wide) {
-  const fr = `<div class="in fr">${flowerSvg(b)}</div>`;
-  const p = b.big
-    ? [`<div class="in t"><h2>${b.title}</h2><p>Зал «${HALLS[b.hall].name}»</p></div>`,
-       ...b.pages.slice(0, -1).map((t, i) => `<div class="in${t.includes('\n') ? ' verse' : ''}"><p class="${i || t.includes('\n') ? '' : 'first'}">${t.replace(/\n/g, '<br>')}</p>${num(i + 1)}</div>`),
-       `<div class="in you"><p>${b.pages.at(-1)}</p>${num(b.pages.length)}</div>`]
-    : [`<div class="in t${b.pages[0].includes('\n') ? ' verse' : ''}"><h2 class="w">${b.title}</h2><p>${b.pages[0].replace(/\n/g, '<br>')}</p></div>`];
-  return wide ? [fr, ...p] : p;
+  const p = tenPages(b).map((x, i) => page(b, x, i + 1));
+  return wide ? [`<div class="in fr">${flowerSvg(b)}</div>`, ...p, `<div class="in fr end">${flowerSvg(b)}<p>Конец этой книги.<br>На полке ждёт следующая.</p></div>`] : p;
 }
 
 const R = { b: null, at: 0, busy: false, wide: true, pages: [] };
@@ -74,7 +78,7 @@ function layout() {
   let h = Math.min(H - 130, 760), w = h * .7; const max = R.wide ? (W - 80) / 2 : W - 32;
   if (w > max) { w = max; h = w / .7; }
   const full = R.wide ? 2 * w : w, x = (W - full) / 2, y = (H - 40 - h) / 2 + 6, k = $('book');
-  k.style.cssText = `left:${x}px;top:${y}px;width:${full}px;height:${h}px;--fs:${Math.max(16, w * .057)}px`;
+  k.style.cssText = `left:${x}px;top:${y}px;width:${full}px;height:${h}px;--fs:${Math.max(17, w * .058)}px`;
   R.w = w; R.h = h; R.x = x + (R.wide ? w : 0); R.y = y;
 }
 const el = (cls, html, css) => { const d = document.createElement('div'); d.className = cls; if (html instanceof Node) d.append(html); else d.innerHTML = html || ''; d.style.cssText = css || ''; return d; };
@@ -82,6 +86,7 @@ const L = h => el('pg l', h, `left:0;width:${R.w}px`), Rt = h => el('pg r', h, `
 const spread = () => R.wide ? 2 : 1;
 function fitWord() { // длинные слова не должны ломаться
   document.querySelectorAll('#book h2').forEach(h => { h.style.fontSize = ''; let s = parseFloat(getComputedStyle(h).fontSize); while (h.scrollWidth > h.clientWidth + 1 && s > 14) h.style.fontSize = (s -= 1) + 'px'; });
+  document.querySelectorAll('#book .lines').forEach(p => { p.style.fontSize = ''; const box = p.closest('.in'), pad = box.clientWidth * .86; let s = parseFloat(getComputedStyle(p).fontSize); while ((p.scrollWidth > pad || box.scrollHeight > box.clientHeight + 1 || p.offsetHeight > box.clientHeight * .74) && s > 9) p.style.fontSize = (s -= .5) + 'px'; });
 }
 function show() {
   const k = $('book'), i = R.at; k.replaceChildren(...(R.wide ? [L(R.pages[i]), Rt(R.pages[i + 1])] : [Rt(R.pages[i])])); fitWord(); state();
@@ -91,18 +96,18 @@ function state() {
   $('prev').disabled = i === 0; $('next').disabled = i >= n - 1; $('pos').textContent = n > 1 ? `${i + 1} из ${n}` : '';
 }
 async function turn(front, back, from, to, fade) {
-  const f = el('leaf', '', `right:0;width:${R.w}px`), a = el('face r', front), z = el('face back l', back); f.append(a, z); $('book').append(f); fitWord();
+  const f = el('leaf', '', `right:0;width:${R.w}px`), a = el('face r', front), z = el('face back l', back); f.append(a, z); if (!calm) for (const q of [a, z]) { const h = el('shade', ''); q.append(h); h.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: 1150, fill: 'forwards' }); } $('book').append(f); fitWord();
   const kf = [{ transform: `rotateY(${from}deg)`, opacity: fade && from ? 0 : 1 }, { transform: `rotateY(${(from + to) / 2}deg)`, opacity: 1 }, { transform: `rotateY(${to}deg)`, opacity: fade && to ? 0 : 1 }];
-  try { await f.animate(kf, { duration: calm ? 1 : 850, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }).finished; } catch {}
+  try { await f.animate(kf, { duration: calm ? 1 : 1150, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }).finished; } catch {}
 }
 async function go(dir) {
   const s = spread(), to = R.at + dir * s; if (R.busy || !R.b || to < 0 || to >= R.pages.length) return;
-  R.busy = true; const o = R.at, P = R.pages, k = $('book');
+  R.busy = true; const o = R.at, P = R.pages, k = $('book'); k.classList.remove('still');
   if (R.wide) {
-    if (dir > 0) { k.replaceChildren(L(P[o]), Rt(P[to + 1])); await turn(P[o + 1], P[to], 0, -180); }
-    else { k.replaceChildren(L(P[to]), Rt(P[o + 1])); await turn(P[to + 1], P[o], -180, 0); }
+    if (dir > 0) { k.replaceChildren(L(P[o]), Rt(P[to + 1])); k.firstChild.classList.add('still'); await turn(P[o + 1], P[to], 0, -180); }
+    else { k.replaceChildren(L(P[to]), Rt(P[o + 1])); k.lastChild.classList.add('still'); await turn(P[to + 1], P[o], -180, 0); }
   } else { k.replaceChildren(Rt(P[dir > 0 ? to : o])); await turn(P[dir > 0 ? o : to], '', dir > 0 ? 0 : -180, dir > 0 ? -180 : 0, true); }
-  R.at = to; R.busy = false; if (R.b) show();
+  R.at = to; R.busy = false; if (R.b) { k.classList.add('still'); show(); }
 }
 let FLOOR = 0, goFloor = null; // этаж: по шесть залов
 let from3d = null; // hall.js подставляет сюда полёт книги
@@ -114,11 +119,11 @@ async function openBook(b) {
   if (goFloor) await goFloor(b.hall / 6 | 0);
   if (from3d) await from3d.take(b, cover);
   const k = $('book'), under = Rt(R.pages[R.wide ? 1 : 0]), lid = el('pg', cover, `right:0;width:${R.w}px;z-index:3`);
-  k.replaceChildren(under, lid); $('reader').classList.add('on'); $('reader').setAttribute('aria-label', b.title); $('close').focus({ preventScroll: true });
+  k.replaceChildren(under, lid); $('book').classList.remove('still'); fitWord(); $('reader').classList.add('on'); $('reader').setAttribute('aria-label', b.title); $('close').focus({ preventScroll: true });
   await new Promise(r => setTimeout(r, calm ? 1 : 420));
   lid.remove(); await turn(cover, R.wide ? R.pages[0] : '', 0, -180, !R.wide);
   read.add(b.title); try { localStorage.setItem('read', JSON.stringify([...read])); } catch {}
-  layout(); show(); R.busy = false;
+  layout(); $('book').classList.add('still'); show(); R.busy = false;
 }
 async function closeBook() {
   if (R.busy || !R.b) return; R.busy = true; const b = R.b;
