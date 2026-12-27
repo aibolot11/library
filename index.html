@@ -25,7 +25,7 @@ header p{margin:0;font-size:16px;line-height:1.4;color:var(--rose)}
 #looks i{width:24px;height:24px;border-radius:50%;border:2px solid #fff}
 @media(max-width:1400px){header p{display:none}}
 body:has(#reader.on) :is(nav,header,#lift)>*{opacity:0}
-body:has(#reader.on) :is(#lift,#dock,#dock *,#hand){visibility:hidden}
+body:has(#reader.on) :is(#lift,#zoom,#dock,#dock *,#hand){visibility:hidden}
 #tip{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--paper);color:var(--wine);font:600 20px/1.2 var(--head);padding:10px 20px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90vw;text-align:center}
 #tip.on{opacity:1}
 #dock{position:fixed;right:max(2vw,8px);top:var(--top,90px);bottom:120px;margin-top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;z-index:2}#dock>*{pointer-events:auto;flex:none}#hand{position:fixed}#yt[hidden]{display:none}#yt{width:220px;height:200px}
@@ -35,6 +35,7 @@ body:has(#reader.on) :is(#lift,#dock,#dock *,#hand){visibility:hidden}
 #mpanel h2{font:600 22px/1 var(--head);margin:0 0 4px}#mpanel button,#mpanel a{display:flex;align-items:center;min-height:44px;padding:6px 12px;text-align:left;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)}#mpanel button:hover,#mpanel a:hover{border-color:var(--gold);color:var(--gold)}#mpanel button[aria-pressed=true]{background:var(--rose);color:var(--wine)}
 #mpanel p{margin:0;overflow-wrap:anywhere}#mpanel p:empty{display:none}#mvol{width:100%;height:32px;accent-color:var(--rose)}#yt iframe{width:100%;height:100%;border:0;display:block}
 #hand{right:max(2vw,8px);bottom:66px;display:flex;align-items:center;padding-left:14px;gap:6px}#hand button{padding:0 14px;color:var(--gold)}@media(max-width:600px){#hand{bottom:122px}}
+#zoom{position:fixed;left:max(2vw,8px);bottom:122px;display:flex;flex-direction:column;background:var(--wine)}#zoom button{width:44px;height:44px;color:#fff;font:500 24px/1 var(--ui)}#zoom button:hover{color:var(--gold)}
 #lift{position:fixed;left:max(2vw,8px);bottom:66px;display:flex;align-items:center;background:var(--wine);color:#fff;font:500 15px/1 var(--ui);padding-left:14px}#lift button:first-child{margin-left:12px}
 #lift button{width:44px;font:500 17px/1 var(--ui)}#lift button:hover{color:var(--gold)}#lift button[aria-pressed=true]{background:var(--rose);color:var(--wine)}
 #hall{transition:opacity .35s,transform .35s}#hall.up{opacity:0;transform:translateY(9%)}#hall.down{opacity:0;transform:translateY(-9%)}
@@ -119,6 +120,7 @@ nav .act:hover{background:#fff;color:var(--wine)}
 <div id="lift" role="group" aria-label="Этаж"></div>
 <div id="dock"><button id="mus" aria-expanded="false" aria-controls="mpanel">Музыка</button><div id="yt" hidden></div>
 <div id="mpanel" role="group" aria-label="Музыка" hidden></div></div>
+<div id="zoom" role="group" aria-label="Приближение"><button id="zin" aria-label="Приблизить">+</button><button id="zout" aria-label="Отдалить">−</button></div>
 <div id="hand" hidden><span id="hcount" role="status"></span><button id="hback">Вернуть</button></div>
 <nav aria-label="Залы"><div id="halls"></div><button class="act" id="rnd">Наугад</button><button class="act" id="catb">Каталог</button></nav>
 <div id="reader" role="dialog" aria-modal="true" aria-label="Книга">

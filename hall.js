@@ -101,8 +101,8 @@
   // Цветы
   const tmp = new T.Object3D(), pinks = D.bloom, set = GARDEN[DKEY], garden = makeGarden(T, { r, low: LOW, wind, set }), Yup = new T.Vector3(0, 1, 0);
   const vaseG = new T.LatheGeometry([[0, 0], [.07, 0], [.1, .05], [.12, .13], [.08, .22], [.05, .27], [.075, .31], [.068, .315], [.045, .27], [.05, .2]].map(p => new T.Vector2(...p)), 40), leafG = new T.SphereGeometry(.17, 8, 6).scale(1, .12, .28).translate(.12, 0, 0), leaf = mat(D.hang === 'vine' ? '#3f8a55' : D.crystal ? '#8fc7cf' : '#6f8f78', { side: T.DoubleSide }), vaseM = phys(D.vase, { roughness: .28, clearcoat: 1, clearcoatRoughness: .06 });
-  let bq = 0;
-  function bouquet(g, x, y, z, s, n, R = .17, size = .075) { const v = add(g, vaseG, vaseM, x, y, z); v.scale.setScalar(s); g.updateWorldMatrix(true, true); garden.bunch(new T.Vector3(x, y + .3 * s, z).applyMatrix4(g.matrixWorld), R * s, LOW ? Math.ceil(n * .7) : n, size * s, bq++, n > 9); }
+  let bq = 0; const LILIES = [['redlily'], ['whitelily']], darkVase = phys('#0b080a', { roughness: .2, envMapIntensity: .55, clearcoat: 1, clearcoatRoughness: .05 });
+  function bouquet(g, x, y, z, s, n, R = .17, size = .075, pool = null) { const v = add(g, vaseG, pool ? darkVase : vaseM, x, y, z); v.scale.setScalar(s); g.updateWorldMatrix(true, true); garden.bunch(new T.Vector3(x, y + .3 * s, z).applyMatrix4(g.matrixWorld), R * s, LOW ? Math.ceil(n * .7) : n, size * s, pool ? 0 : bq++, n > 9, pool); }
   function garland(g, i) { // гирлянда вокруг окна
     const pts = arch(HW + .2, .7).getSpacedPoints(LOW ? 60 : 110).filter(p => p.y > .75); pts.forEach((p, k) => { const w = new T.Vector3(p.x + (r() - .5) * .2, p.y + (r() - .5) * .16, .12 + r() * .05).applyMatrix4(g.matrixWorld), d = new T.Vector3((r() - .5) * .9, (r() - .5) * .9, 1).transformDirection(g.matrixWorld);
       if (!LOW || k % 2 === 0) garden.bloom(set.kinds.includes('rose') && k % 4 ? 'rose' : set.kinds[(k >> 2) % set.kinds.length], w, d, k % 5 ? .075 + r() * .03 : .125, set.colors[(k * 3 + i) % set.colors.length]);
@@ -165,7 +165,7 @@
     if (hi < 0) { // окно
       for (const x of [-.45, .45]) add(g, new T.BoxGeometry(.05, 4.4, .06), trim, x, 2.6, -.25);
       for (const y of [1.5, 2.6, SPR]) add(g, new T.BoxGeometry(2 * HW, .05, .06), trim, 0, y, -.25);
-      add(g, new T.BoxGeometry(2 * HW + .4, .1, .75), trim, 0, .46, -.05); bouquet(g, -.78, .51, .02, 1.5, 15); bouquet(g, .84, .51, .02, 1.25, 12); bouquet(g, -1.72, 0, .72, 2.5, 26, .2, .078); bouquet(g, 1.72, 0, .72, 2.5, 26, .2, .078); garland(g, i); curtains(g); continue;
+      add(g, new T.BoxGeometry(2 * HW + .4, .1, .75), trim, 0, .46, -.05); bouquet(g, -1.02, .51, .02, 1.35, 13); bouquet(g, 1.04, .51, .02, 1.2, 12); bouquet(g, -1.72, 0, .72, 2.5, 26, .2, .078); bouquet(g, 1.72, 0, .72, 2.5, 26, .2, .078); bouquet(g, 0, .51, .16, 2.3, 13, .235, .128, LILIES); garland(g, i); curtains(g); continue;
     }
     add(g, backG, wine, 0, 0, -.7).castShadow = false;
     for (const y of [.48, 1.55, 2.62, 3.68]) { add(g, new T.BoxGeometry(2 * HW, .06, .7), trim, 0, y, -.34); add(g, new T.BoxGeometry(2 * HW, .02, .02), gold, 0, y, .015); }
@@ -214,16 +214,16 @@
   for (const x of [-.9, 0, .9]) { const p = add(scene, new T.PlaneGeometry(.75, 5.6), new T.MeshBasicMaterial({ map: ray, transparent: true, opacity: D.ray, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }), x + .45, 2.5, -3.1, false); p.rotation.set(-.98, 0, .1); }
 
   // Камера
-  const view = { yaw: 0, pitch: 0, z: 0 }, goal = { yaw: 0, pitch: 0, z: 0 }; let zNear = 1.2, W = 1, H = 1, tan = 1, TOP = 0;
+  const view = { yaw: 0, pitch: 0, z: 0, q: 0 }, goal = { yaw: 0, pitch: 0, z: 0, q: 0 }; let zNear = 1.2, W = 1, H = 1, tan = 1, TOP = 0;
   const FAR = -3.5, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   function size() { TOP = document.querySelector('header').offsetHeight; W = innerWidth; H = Math.max(120, innerHeight - TOP - document.querySelector('nav').offsetHeight); cv.style.top = TOP + 'px'; document.documentElement.style.setProperty('--top', TOP + 'px'); cv.style.height = H + 'px'; gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); tan = Math.tan(cam.fov * Math.PI / 360); zNear = clamp(A - Math.max(5, 2.95 / (2 * tan * cam.aspect)), FAR, 1.2); }
   size(); goal.z = view.z = FAR; addEventListener('resize', () => { size(); dirty = true; }, on);
-  if (keep) { Object.assign(view, keep); Object.assign(goal, keep); }
+  if (keep) { Object.assign(view, keep); Object.assign(goal, keep); view.q = goal.q = 0; }
   $('halls').innerHTML = `<button data-h="-1">Весь зал</button>` + HALLS.slice(base, base + 6).map((h, i) => `<button data-h="${i}">${h.name}</button>`).join('');
-  function face(h, now) { const a = h < 0 ? 0 : halls[h] * Math.PI / 4; goal.yaw = a + Math.round((goal.yaw - a) / 6.2831853) * 6.2831853; goal.pitch = 0; goal.z = h < 0 ? FAR : zNear; mark(); }
+  function face(h, now) { const a = h < 0 ? 0 : halls[h] * Math.PI / 4; goal.yaw = a + Math.round((goal.yaw - a) / 6.2831853) * 6.2831853; goal.pitch = 0; goal.q = 0; goal.z = h < 0 ? FAR : zNear; mark(); }
   $('halls').onclick = e => { const t = e.target.closest('[data-h]'); if (t && !R.b) { face(+t.dataset.h); t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } };
   let cur = null;
-  function mark() { const s = ((Math.round(goal.yaw / (Math.PI / 4)) % 8) + 8) % 8, wideView = goal.z <= FAR + .05 && s === 0, h = wideView ? -1 : halls.indexOf(s); document.body.classList.toggle('near', !wideView);
+  function mark() { const s = ((Math.round(goal.yaw / (Math.PI / 4)) % 8) + 8) % 8, wideView = goal.z <= FAR + .05 && s === 0 && !goal.q, h = wideView ? -1 : halls.indexOf(s); document.body.classList.toggle('near', !wideView);
     if (h === cur) return; cur = h; $('halls').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.h === h && (h >= 0 || wideView))); }
   if (!keep && W / H < .8) face(0); // на телефоне зал сразу поворачивается к книгам
   mark();
@@ -231,7 +231,7 @@
   // Управление
   const ptr = new Map(); let moved = 0, pinch = 0, hover = null; const ray3 = new T.Raycaster(), v2 = new T.Vector2();
   // Цветы можно вынимать из букетов: они собираются в руке
-  const NAMES = { rose: 'розу', peony: 'пион', tulip: 'тюльпан', lily: 'лилию', gerbera: 'герберу', orchid: 'орхидею', hydrangea: 'гортензию' }, MAX = 15, hand = new T.Group(), moves = []; cam.add(hand); const glow = new T.PointLight('#fff1e4', .55, 1.5, 1.6); glow.position.set(.1, .12, -.45); cam.add(glow);
+  const NAMES = { redlily: 'красную лилию', whitelily: 'белую лилию', rose: 'розу', peony: 'пион', tulip: 'тюльпан', lily: 'лилию', gerbera: 'герберу', orchid: 'орхидею', hydrangea: 'гортензию' }, MAX = 15, hand = new T.Group(), moves = []; cam.add(hand); const glow = new T.PointLight('#fff1e4', .55, 1.5, 1.6); glow.position.set(.1, .12, -.45); cam.add(glow);
   const sph = new T.Sphere(), hp = new T.Vector3();
   function aimed(e, far) { // ближайший цветок под курсором, если его не закрывает стена или книга
     v2.set(e.clientX / W * 2 - 1, 1 - (e.clientY - TOP) / H * 2); ray3.setFromCamera(v2, cam); let best = null, bd = far;
@@ -254,16 +254,33 @@
   const settle = () => HAND.forEach((f, i) => { if (!moves.some(m => m.f === f)) setAt(f.g, slot(i)); }); settle(); chip(); addEventListener('resize', settle, on);
   function pick(e) { v2.set(e.clientX / W * 2 - 1, 1 - (e.clientY - TOP) / H * 2); ray3.setFromCamera(v2, cam); const h = ray3.intersectObjects(covers, false)[0]; pick.d = h ? h.distance : 60; return h?.object.userData.g || null; }
   let hf = null; function hoverFlower(f) { if (f === hf) return; hf = f; if (f) { setHover(null); $('tip').textContent = 'Взять ' + NAMES[f.kind]; } if (f || !hover) { $('tip').classList.toggle('on', !!f); cv.classList.toggle('on', !!f); } }
+  // Приближение: камера подлетает к точке под курсором или между пальцами. q = 0 — обычный вид, 1 — вплотную
+  const CLOSE = .26, F = new T.Vector3(), G = new T.Vector3(), B0 = new T.Vector3(), look = new T.Vector3(), hit = new T.Vector3(), side = new T.Vector3();
+  const rim = Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4), -Math.cos(i * Math.PI / 4)]);
+  function inside(p, a) { for (const [x, z] of rim) { const o = p.x * x + p.z * z - a; if (o > 0) { p.x -= x * o; p.z -= z * o; } } p.y = clamp(p.y, .12, 6.2); return p; }
+  function spot(x, y, max = 99) { // что видно в этой точке экрана: цветок, книга, стена или пол
+    const e = { clientX: x, clientY: y }; pick(e); let d = pick.d; const f = aimed(e, d), { origin: o, direction: n } = ray3.ray;
+    if (f) d = o.distanceTo(f.p) - f.s; for (const [a, b] of rim) { const k = n.x * a + n.z * b; if (k > 1e-4) d = Math.min(d, (A - o.x * a - o.z * b) / k); } if (n.y < 0) d = Math.min(d, -o.y / n.y); if (n.y > 0) d = Math.min(d, (6.4 - o.y) / n.y);
+    return hit.copy(o).addScaledVector(n, clamp(d, .05, max)); }
+  const reach = q => { const D0 = Math.max(CLOSE * 1.2, G.distanceTo(B0)); return D0 * (CLOSE / D0) ** q; };
+  function zoom(f, x = W / 2, y = TOP + H / 2) { // f > 1 — ближе
+    if (R.b || R.busy || flight) return;
+    if (f < 1 && !goal.q) { goal.z = clamp(goal.z + Math.log(f) * 3, FAR, 2.6); mark(); return; }
+    if (!goal.q && view.q < .02) { spot(W / 2, TOP + H / 2); G.copy(hit); F.copy(hit); }
+    const d = reach(goal.q), D0 = Math.max(CLOSE * 1.2, G.distanceTo(B0)), n = clamp(d / f, CLOSE, D0); if (f > 1) G.lerp(spot(x, y, d * 1.25), 1 - n / d); inside(G, A + .3);
+    const D1 = Math.max(CLOSE * 1.2, G.distanceTo(B0)); goal.q = clamp(Math.log(D1 / n) / Math.log(D1 / CLOSE), 0, 1); if (f < 1 && goal.q < .05) goal.q = 0; hoverFlower(null); setHover(null); mark(); }
+  function pan(dx, dy) { const k = 2 * tan * reach(goal.q) / H; G.addScaledVector(side.setFromMatrixColumn(cam.matrixWorld, 0), -dx * k).addScaledVector(side.setFromMatrixColumn(cam.matrixWorld, 1), dy * k); inside(G, A + .3); }
+  $('zin').onclick = () => zoom(1.7); $('zout').onclick = () => zoom(1 / 1.7);
   function setHover(g) { if (g === hover) return; hover = g; cv.classList.toggle('on', !!g); $('tip').classList.toggle('on', !!g); if (g) $('tip').textContent = g.userData.b.title; }
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!ptr.size) moved = 0; ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; }, on);
   cv.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !R.b) { const g = pick(e), f = aimed(e, pick.d); if (f) hoverFlower(f); else { hoverFlower(null); setHover(g); } } return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (R.b) return;
-    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) goal.z = clamp(goal.z + (d - pinch) * .015, FAR, 2.6); pinch = d; mark(); return; }
-    if (moved > 7) { cv.classList.add('drag'); setHover(null); goal.yaw -= dx / H * 1.7; goal.pitch = clamp(goal.pitch + dy / H * 1.2, -.45, .75); mark(); } }, on);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { zoom((d / pinch) ** 1.25, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if (goal.q) pan(dx / 2, dy / 2); } pinch = d; return; }
+    if (moved > 7) { cv.classList.add('drag'); setHover(null); hoverFlower(null); if (goal.q) { pan(dx, dy); return; } goal.yaw -= dx / H * 1.7; goal.pitch = clamp(goal.pitch + dy / H * 1.2, -.45, .75); mark(); } }, on);
   const up = e => { const had = ptr.delete(e.pointerId); cv.classList.remove('drag'); if (had && e.type === 'pointerup' && moved < 8 && !ptr.size && !R.b) { const g = pick(e), f = aimed(e, pick.d); if (f && !R.busy) { hoverFlower(null); takeFlower(f); } else if (g) { hoverFlower(null); openBook(g.userData.b); } } };
   cv.addEventListener('pointerup', up, on); cv.addEventListener('pointercancel', up, on); cv.addEventListener('pointerleave', () => { hoverFlower(null); setHover(null); }, on);
-  cv.addEventListener('wheel', e => { e.preventDefault(); if (R.b) return; goal.z = clamp(goal.z - e.deltaY * .004, FAR, 2.6); mark(); }, { passive: false, ...on });
-  addEventListener('keydown', e => { if (R.b || $('cat').open) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { goal.yaw = (Math.round(goal.yaw / (Math.PI / 4)) + d) * Math.PI / 4; if (goal.z <= FAR + .05) goal.z = zNear; mark(); } }, on);
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaMode ? e.deltaY * 30 : e.deltaY, -160, 160) * (e.ctrlKey ? .012 : .0028)), e.clientX, e.clientY); }, { passive: false, ...on });
+  addEventListener('keydown', e => { if (R.b || $('cat').open) return; if (e.key === '+' || e.key === '=') zoom(1.5); if (e.key === '-') zoom(1 / 1.5); const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { goal.q = 0; goal.yaw = (Math.round(goal.yaw / (Math.PI / 4)) + d) * Math.PI / 4; if (goal.z <= FAR + .05) goal.z = zNear; mark(); } }, on);
 
   // Полёт книги
   let flight = null; const ease = t => t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
@@ -273,8 +290,9 @@
     async take(b, canvas) {
       const g = b.mesh, u = g.userData; setHover(null);
       const need = halls[b.hall % 6] * Math.PI / 4, off = Math.abs(Math.atan2(Math.sin(need - view.yaw), Math.cos(need - view.yaw)));
-      if (off > .5) { face(b.hall % 6); await wait(calm ? 50 : 1300); }
-      goal.yaw = view.yaw; goal.pitch = view.pitch; goal.z = view.z;
+      u.zoom = goal.q; if (goal.q || view.q > .02) { goal.q = 0; await wait(calm ? 50 : 900); }
+      if (off > .5) { u.zoom = 0; face(b.hall % 6); await wait(calm ? 50 : 1300); }
+      goal.yaw = view.yaw; goal.pitch = view.pitch; goal.z = view.z; view.q = 0;
       u.home = { p: g.parent, pos: g.position.clone() }; u.home.pos.z = u.z0 ?? u.home.pos.z;
       if (!u.cover) { const t = new T.CanvasTexture(canvas); t.colorSpace = T.SRGBColorSpace; u.cover = new T.Mesh(new T.PlaneGeometry(u.D, u.h), new T.MeshBasicMaterial({ map: t, toneMapped: false })); u.cover.rotation.y = Math.PI / 2; u.cover.position.x = u.t / 2 + .002; g.add(u.cover); }
       scene.attach(g); cam.updateMatrixWorld();
@@ -283,7 +301,7 @@
       const p2 = new T.Vector3(px, py, -d - u.t / 2).applyMatrix4(cam.matrixWorld), q2 = cam.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -Math.PI / 2));
       u.path = [p0, q0, p1, p2, q2]; await flyTo(g, u.path, 1500); setTimeout(() => { if (R.b === b) paused = true; }, 400);
     },
-    async put(b) { const g = b.mesh, u = g.userData, [p0, q0, p1, p2, q2] = u.path; paused = false; await flyTo(g, [p2, q2, p1, p0, q0, true], 1200); u.home.p.attach(g); g.position.copy(u.home.pos); g.rotation.set(0, 0, 0); gl.shadowMap.needsUpdate = true; }
+    async put(b) { const g = b.mesh, u = g.userData, [p0, q0, p1, p2, q2] = u.path; paused = false; await flyTo(g, [p2, q2, p1, p0, q0, true], 1200); u.home.p.attach(g); g.position.copy(u.home.pos); g.rotation.set(0, 0, 0); gl.shadowMap.needsUpdate = true; if (u.zoom) { F.copy(G); goal.q = u.zoom; mark(); } }
   };
 
   // Комната отражается сама в себе: снимаем её один раз и освещаем этим снимком
@@ -296,7 +314,11 @@
     if (dead) return; requestAnimationFrame(frame); if (paused && !dirty) return; dirty = false; const dt = Math.min(.05, (t - last) / 1000); last = t;
     born ||= t; const k = calm ? 1 : 1 - Math.exp(-dt * (keep || t - born > 3200 ? 4.5 : 1.3)), T1 = t / 1000; for (const q in view) view[q] += (goal[q] - view[q]) * k;
     const s = Math.sin(view.yaw), c = -Math.cos(view.yaw); cam.position.set(s * view.z, 2.2, c * view.z); cam.lookAt(cam.position.x + s, 2.2 + Math.tan(view.pitch) - (view.z < 0 ? 0 : .03), cam.position.z + c);
-    if (!calm && !R.busy && !flight) { cam.position.x += Math.sin(T1 * .35) * .035; cam.position.y += Math.sin(T1 * .5) * .02; }
+    B0.copy(cam.position); let sw = 1;
+    if (view.q > .0005) { F.lerp(G, k); const D0 = Math.max(CLOSE * 1.2, F.distanceTo(B0)), d = D0 * (CLOSE / D0) ** view.q; cam.getWorldDirection(look); sw = d / D0;
+      cam.position.copy(F).addScaledVector(side.copy(B0).sub(F).normalize(), d); inside(cam.position, A - .16); look.multiplyScalar(d).add(cam.position).lerp(F, clamp(view.q * 4, 0, 1)); cam.lookAt(look); }
+    hand.position.y = -.32 * clamp(view.q * 1.6, 0, 1);
+    if (!calm && !R.busy && !flight) { cam.position.x += Math.sin(T1 * .35) * .035 * sw; cam.position.y += Math.sin(T1 * .5) * .02 * sw; }
     if (hover !== null || homes.length) { if (hover && !homes.includes(hover)) homes.push(hover); for (let i = homes.length; i--;) { const g = homes[i]; if (g.parent === scene) { homes.splice(i, 1); continue; } g.userData.z0 ??= g.position.z; const to = g.userData.z0 + (g === hover ? .14 : 0); g.position.z += (to - g.position.z) * Math.min(1, dt * 12); if (g !== hover && Math.abs(to - g.position.z) < .001) { g.position.z = to; homes.splice(i, 1); } } }
     if (flight) { const f = flight, u = Math.min(1, (performance.now() - f.t0) / f.ms), [a, qa, m, b, qb, back] = f.path, x = ease(u), cut = back ? .68 : .32;
       if (x < cut) { const y = x / cut; f.g.position.lerpVectors(a, m, y); back ? f.g.quaternion.slerpQuaternions(qa, qb, y) : f.g.quaternion.copy(qa); }
