@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Библиотека о ней</title>
-<meta name="claude:search" content="Трёхмерная библиотека-ротонда с окнами и книжными арками в пяти дизайнах на выбор: звёздная полночь, розовый рассвет, деревянный кабинет, оранжерея и ледяной дворец. Посетитель осматривается, выбирает любую из 582 книг в восемнадцати залах на трёх этажах, книга слетает с полки, раскрывается и листается. В каждой книге десять страниц: красивые слова о ней, классические стихи о любви и нарисованный цветок. Есть каталог с поиском и случайная книга. 3D library, romantic gift, compliments, love letters.">
+<meta name="claude:search" content="Трёхмерная библиотека-ротонда с окнами и книжными арками в пяти дизайнах на выбор: звёздная полночь, розовый рассвет, деревянный кабинет, оранжерея и ледяной дворец. Посетитель осматривается, выбирает любую из 582 книг в восемнадцати залах на трёх этажах, книга слетает с полки, раскрывается и листается. Цветы можно вынимать из ваз и собирать в букет, играет музыка. В каждой книге десять страниц: красивые слова о ней, классические стихи о любви и нарисованный цветок. Есть каталог с поиском и случайная книга. 3D library, romantic gift, compliments, love letters.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>
@@ -25,9 +25,16 @@ header p{margin:0;font-size:16px;line-height:1.4;color:var(--rose)}
 #looks i{width:24px;height:24px;border-radius:50%;border:2px solid #fff}
 @media(max-width:1400px){header p{display:none}}
 body:has(#reader.on) :is(nav,header,#lift)>*{opacity:0}
-body:has(#reader.on) #lift{visibility:hidden}
+body:has(#reader.on) :is(#lift,#dock,#dock *,#hand){visibility:hidden}
 #tip{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--paper);color:var(--wine);font:600 20px/1.2 var(--head);padding:10px 20px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:90vw;text-align:center}
 #tip.on{opacity:1}
+#dock{position:fixed;right:max(2vw,8px);top:var(--top,90px);bottom:120px;margin-top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;z-index:2}#dock>*{pointer-events:auto;flex:none}#hand{position:fixed}#yt[hidden]{display:none}#yt{width:220px;height:200px}
+#mus,#hand,#mpanel{background:var(--wine);color:#fff;font:500 15px/1.2 var(--ui)}
+#mus{padding:0 16px;height:44px}#mus:hover{color:var(--gold)}#mus.live{background:var(--rose);color:var(--wine)}
+#dock #mpanel{flex:0 1 auto;min-height:0}#mpanel{width:min(300px,calc(100vw - 16px));overflow:auto;padding:16px;display:grid;gap:8px}#mpanel[hidden],#hand[hidden]{display:none}
+#mpanel h2{font:600 22px/1 var(--head);margin:0 0 4px}#mpanel button,#mpanel a{display:flex;align-items:center;min-height:44px;padding:6px 12px;text-align:left;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)}#mpanel button:hover,#mpanel a:hover{border-color:var(--gold);color:var(--gold)}#mpanel button[aria-pressed=true]{background:var(--rose);color:var(--wine)}
+#mpanel p{margin:0;overflow-wrap:anywhere}#mpanel p:empty{display:none}#mvol{width:100%;height:32px;accent-color:var(--rose)}#yt iframe{width:100%;height:100%;border:0;display:block}
+#hand{right:max(2vw,8px);bottom:66px;display:flex;align-items:center;padding-left:14px;gap:6px}#hand button{padding:0 14px;color:var(--gold)}@media(max-width:600px){#hand{bottom:122px}}
 #lift{position:fixed;left:max(2vw,8px);bottom:66px;display:flex;align-items:center;background:var(--wine);color:#fff;font:500 15px/1 var(--ui);padding-left:14px}#lift button:first-child{margin-left:12px}
 #lift button{width:44px;font:500 17px/1 var(--ui)}#lift button:hover{color:var(--gold)}#lift button[aria-pressed=true]{background:var(--rose);color:var(--wine)}
 #hall{transition:opacity .35s,transform .35s}#hall.up{opacity:0;transform:translateY(9%)}#hall.down{opacity:0;transform:translateY(-9%)}
@@ -107,9 +114,12 @@ nav .act:hover{background:#fff;color:var(--wine)}
 </head>
 <body>
 <canvas id="hall" aria-label="Трёхмерный зал библиотеки. Все книги есть и в каталоге."></canvas>
-<header><h1>Библиотека о ней</h1><p id="lead">582 книги о том, какая она, со стихами. Снимите с полки любую.</p><div id="looks" role="group" aria-label="Дизайн зала"></div></header>
+<header><h1>Библиотека о ней</h1><p id="lead">582 книги о том, какая она, со стихами. Снимите с полки любую и соберите букет.</p><div id="looks" role="group" aria-label="Дизайн зала"></div></header>
 <div id="tip"></div>
 <div id="lift" role="group" aria-label="Этаж"></div>
+<div id="dock"><button id="mus" aria-expanded="false" aria-controls="mpanel">Музыка</button><div id="yt" hidden></div>
+<div id="mpanel" role="group" aria-label="Музыка" hidden></div></div>
+<div id="hand" hidden><span id="hcount" role="status"></span><button id="hback">Вернуть</button></div>
 <nav aria-label="Залы"><div id="halls"></div><button class="act" id="rnd">Наугад</button><button class="act" id="catb">Каталог</button></nav>
 <div id="reader" role="dialog" aria-modal="true" aria-label="Книга">
   <button id="close">Вернуть на полку</button>
@@ -124,6 +134,7 @@ nav .act:hover{background:#fff;color:var(--wine)}
 <script src="designs.js"></script>
 <script src="reader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="music.js"></script>
 <script src="flowers.js"></script>
 <script src="hall.js"></script>
 </body>

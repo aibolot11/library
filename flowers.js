@@ -26,7 +26,7 @@ function makeGarden(T, { r, low, wind, set }) {
     cup: [petal(.72, .84, 1.5, -.1, .01, q, q), []], thin: [petal(.2, .86, 1.2, .06, 0, 2, 5), []], floret: [cross(), []],
     leaf: [petal(.46, .96, .9, .22, .015, 4, 7), []], stem: [new T.CylinderGeometry(.5, .6, 1, 6), []], seed: [new T.SphereGeometry(1, 8, 6), []],
   };
-  const M = new T.Matrix4(), head = new T.Matrix4(), one = new T.Matrix4(), Q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v1 = new T.Vector3(), v3 = new T.Vector3(), c0 = new T.Color();
+  const mats = {}, M = new T.Matrix4(), head = new T.Matrix4(), one = new T.Matrix4(), Q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v1 = new T.Vector3(), v3 = new T.Vector3(), c0 = new T.Color();
   function aim(p, dir, s) { Q.setFromUnitVectors(up, v1.copy(dir).normalize()); head.compose(p, Q, v3.set(s, s, s)); head.multiply(one.makeRotationY(r() * 6.28)); }
   function put(kind, az, tilt, rad, h, len, col, shade = 1, wide = 1) { // лепесток вокруг оси цветка
     M.copy(head).multiply(one.makeRotationY(az)).multiply(one.makeTranslation(0, h, rad)).multiply(one.makeRotationX(tilt)).multiply(one.makeScale(len * wide, len, len));
@@ -43,8 +43,17 @@ function makeGarden(T, { r, low, wind, set }) {
     hydrangea(c) { const n = low ? 40 : 78; const keep = head.clone(); for (let i = 0; i < n; i++) { const y = 1 - i / n * 1.55, d = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GA; Q.setFromUnitVectors(up, v1.set(Math.cos(a) * d, y, Math.sin(a) * d)); M.compose(v3.set(Math.cos(a) * d * .85, y * .85, Math.sin(a) * d * .85), Q, new T.Vector3(.34, .34, .34)); M.premultiply(keep); c0.set(c).offsetHSL((r() - .5) * .05, 0, (r() - .5) * .08); S.floret[1].push([M.clone(), c0.clone()]); } },
   };
   function sepals() { for (let i = 0; i < 5; i++) put('leaf', i * 1.2566, 1.75, .06, -.06, .5, '#4f7a4a'); }
+  // Каждый цветок помнит свои лепестки, чтобы его можно было вынуть из букета
+  const blooms = [], lists = Object.entries(S), mark = () => lists.map(([, q]) => q[1].length), none = new T.Matrix4().makeScale(0, 0, 0);
   const api = {
-    bloom(kind, p, dir, s, c) { aim(p, dir, s); bloomer[kind](c); },
+    blooms,
+    bloom(kind, p, dir, s, c, from = mark()) { aim(p, dir, s); bloomer[kind](c); blooms.push({ kind, c, s, p: p.clone(), q: new T.Quaternion().setFromUnitVectors(up, dir.clone().normalize()), from, to: mark(), taken: false }); },
+    show(b, yes) { b.taken = !yes; lists.forEach(([, q], i) => { if (!q[2] || b.from[i] === b.to[i]) return; for (let k = b.from[i]; k < b.to[i]; k++) q[2].setMatrixAt(k, yes ? q[1][k][0] : none); q[2].instanceMatrix.needsUpdate = true; }); },
+    single(kind, c) { // отдельный цветок со стеблем, головка в начале координат
+      const keep = lists.map(([, q]) => q[1]); lists.forEach(([, q]) => q[1] = []); const o = new T.Vector3();
+      aim(o, up, 1); bloomer[kind](c); api.stem(new T.Vector3(.12, -3.6, 0), o, .085); for (let i = 0; i < 2; i++) api.leaf(new T.Vector3(.05, -1.3 - i * .7, 0), new T.Vector3(i ? -1 : 1, .8, .3), .95);
+      const g = new T.Group(); lists.forEach(([k, q], i) => { const l = q[1]; q[1] = keep[i]; if (!l.length) return; const m = new T.InstancedMesh(q[0], mats[k] || mats.petal, l.length); l.forEach(([x, y], j) => { m.setMatrixAt(j, x); m.setColorAt(j, y); }); m.frustumCulled = false; g.add(m); }); return g;
+    },
     leaf(p, dir, s, c = '#4c7f4b') { aim(p, dir, s); M.copy(head); c0.set(c).multiplyScalar(.8 + r() * .4); S.leaf[1].push([M.clone(), c0.clone()]); },
     stem(a, b, w = .012) { const d = b.clone().sub(a), l = d.length(); Q.setFromUnitVectors(up, d.divideScalar(l)); M.compose(a.clone().add(b).multiplyScalar(.5), Q, v3.set(w, l, w)); S.stem[1].push([M.clone(), new T.Color('#5c8450')]); },
     // Букет в точке m (мировая матрица), радиус R, n цветков
@@ -52,7 +61,7 @@ function makeGarden(T, { r, low, wind, set }) {
       const base = at.clone(); for (let i = 0; i < n; i++) {
         const t = Math.sqrt((i + .4) / n), a = i * GA + k0, d = new T.Vector3(Math.cos(a) * t, 1.05 - t * .85, Math.sin(a) * t).normalize(), p = base.clone().addScaledVector(d, R * (.92 + r() * .16)); p.y += R * .25;
         const kind = set.kinds[(mix ? i + k0 : k0) % set.kinds.length], s = size * (kind === 'hydrangea' ? .95 : kind === 'orchid' ? .72 : kind === 'tulip' ? .8 : 1) * (.85 + r() * .3);
-        api.stem(base, p, .011 + size * .03); api.bloom(kind, p, d, s, set.colors[(i * 2 + k0 + (i >> 2)) % set.colors.length]);
+        const from = mark(); api.stem(base, p, .011 + size * .03); api.bloom(kind, p, d, s, set.colors[(i * 2 + k0 + (i >> 2)) % set.colors.length], from);
       }
       for (let i = 0; i < n * 1.6; i++) { const a = r() * 6.28, d = new T.Vector3(Math.cos(a), .05 + r() * .7, Math.sin(a)).normalize(); api.leaf(base.clone().addScaledVector(d, R * (.25 + r() * .3)), d, R * (.6 + r() * .35), ['#3f7044', '#5b8b52', '#48794f'][i % 3]); }
     },
@@ -67,7 +76,8 @@ function makeGarden(T, { r, low, wind, set }) {
         mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`).replace(/float wA[^\n]*\n/, ''); }; return m; };
       const petalM = sway(new T.MeshPhysicalMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .62, sheen: .5, sheenRoughness: .5, sheenColor: new T.Color('#fff'), envMapIntensity: 1.15 }));
       const greenM = sway(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .48 })), plainM = sway(new T.MeshStandardMaterial({ roughness: .6 }));
-      let n = 0; for (const [k, [g, L]] of Object.entries(S)) { if (!L.length) { g.dispose(); continue; } const o = new T.InstancedMesh(g, k === 'leaf' ? greenM : k === 'stem' || k === 'seed' ? plainM : petalM, L.length); L.forEach(([m, c], i) => { o.setMatrixAt(i, m); o.setColorAt(i, c); }); o.castShadow = k !== 'seed'; o.receiveShadow = true; o.frustumCulled = false; scene.add(o); n += L.length; }
+      Object.assign(mats, { petal: petalM, leaf: greenM, stem: plainM, seed: plainM });
+      let n = 0; for (const [k, [g, L]] of Object.entries(S)) { if (!L.length) continue; const o = new T.InstancedMesh(g, k === 'leaf' ? greenM : k === 'stem' || k === 'seed' ? plainM : petalM, L.length); L.forEach(([m, c], i) => { o.setMatrixAt(i, m); o.setColorAt(i, c); }); o.castShadow = k !== 'seed'; o.receiveShadow = true; o.frustumCulled = false; scene.add(o); S[k][2] = o; n += L.length; }
       return n;
     },
   };

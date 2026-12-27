@@ -4,7 +4,7 @@
   const T = THREE, cv = $('hall'); let gl;
   try { gl = new T.WebGLRenderer({ canvas: cv, antialias: true }); } catch { return fallback(); }
   function fallback() { $('lead').textContent = 'Трёхмерный зал не открылся на этом устройстве, но все книги ждут в каталоге.'; }
-  let stop = null, turnNo = 0;
+  let stop = null, turnNo = 0; const HAND = []; // букет в руке: переживает смену этажа и дизайна
   rebuild = async () => {
     const no = ++turnNo;
     await Promise.race([document.fonts.load(`600 40px "${DS.font}"`, 'Библиотека'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
@@ -109,7 +109,7 @@
       for (let q = 0; q < 3; q++) garden.leaf(w, new T.Vector3((r() - .5) * 2, (r() - .5) * 2, .5).transformDirection(g.matrixWorld), .12 + r() * .06, ['#3f7044', '#5b8b52', '#48794f'][q]); }); }
 
   // Книги
-  const covers = [], homes = [];
+  const covers = [], homes = [], walls = [];
   const bodyM = new T.MeshStandardMaterial({ roughness: .65, vertexColors: true }), pageC = new T.Color('#f6e7d8');
   function merge(parts) { const P = [], Q = [], C = [], I = []; for (const [w, h, d, x, z, c] of parts) { const g = new T.BoxGeometry(w, h, d), p = g.attributes.position, o = P.length / 3; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + x, p.getY(i), p.getZ(i) + z); C.push(c.r, c.g, c.b); } Q.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(i + o); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Q, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }
@@ -156,7 +156,7 @@
   const halls = [1, 2, 3, 5, 6, 7];
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, g = new T.Group(); g.position.set(Math.sin(a) * A, 0, -Math.cos(a) * A); g.rotation.y = -a; scene.add(g);
-    add(g, wallG, white); add(g, ringG, trim); add(g, new T.BoxGeometry(SIDE, .4, .1), trim, 0, .2, .04);
+    walls.push(add(g, wallG, white)); add(g, ringG, trim); add(g, new T.BoxGeometry(SIDE, .4, .1), trim, 0, .2, .04);
     // колонна на углу
     const cx = SIDE / 2, cz = .1; add(g, new T.CylinderGeometry(D.col === 4 ? .24 : .17, D.col === 4 ? .24 : .2, 5, D.col), trim, cx, 2.9, cz).rotation.y = D.col === 4 ? Math.PI / 4 - Math.PI / 8 : 0; add(g, new T.BoxGeometry(.56, .4, .56), trim, cx, .2, cz); add(g, new T.CylinderGeometry(.3, .18, .3, D.col), gold, cx, 5.5, cz); add(g, new T.BoxGeometry(.62, .14, .62), trim, cx, 5.72, cz);
     add(g, new T.BoxGeometry(SIDE + .3, .26, .4), trim, 0, 5.92, 0); add(g, new T.BoxGeometry(SIDE + .3, .05, .46), gold, 0, 5.77, 0);
@@ -216,7 +216,7 @@
   // Камера
   const view = { yaw: 0, pitch: 0, z: 0 }, goal = { yaw: 0, pitch: 0, z: 0 }; let zNear = 1.2, W = 1, H = 1, tan = 1, TOP = 0;
   const FAR = -3.5, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  function size() { TOP = document.querySelector('header').offsetHeight; W = innerWidth; H = Math.max(120, innerHeight - TOP - document.querySelector('nav').offsetHeight); cv.style.top = TOP + 'px'; cv.style.height = H + 'px'; gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); tan = Math.tan(cam.fov * Math.PI / 360); zNear = clamp(A - Math.max(5, 2.95 / (2 * tan * cam.aspect)), FAR, 1.2); }
+  function size() { TOP = document.querySelector('header').offsetHeight; W = innerWidth; H = Math.max(120, innerHeight - TOP - document.querySelector('nav').offsetHeight); cv.style.top = TOP + 'px'; document.documentElement.style.setProperty('--top', TOP + 'px'); cv.style.height = H + 'px'; gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); tan = Math.tan(cam.fov * Math.PI / 360); zNear = clamp(A - Math.max(5, 2.95 / (2 * tan * cam.aspect)), FAR, 1.2); }
   size(); goal.z = view.z = FAR; addEventListener('resize', () => { size(); dirty = true; }, on);
   if (keep) { Object.assign(view, keep); Object.assign(goal, keep); }
   $('halls').innerHTML = `<button data-h="-1">Весь зал</button>` + HALLS.slice(base, base + 6).map((h, i) => `<button data-h="${i}">${h.name}</button>`).join('');
@@ -230,15 +230,38 @@
 
   // Управление
   const ptr = new Map(); let moved = 0, pinch = 0, hover = null; const ray3 = new T.Raycaster(), v2 = new T.Vector2();
-  function pick(e) { v2.set(e.clientX / W * 2 - 1, 1 - (e.clientY - TOP) / H * 2); ray3.setFromCamera(v2, cam); return ray3.intersectObjects(covers, false)[0]?.object.userData.g || null; }
+  // Цветы можно вынимать из букетов: они собираются в руке
+  const NAMES = { rose: 'розу', peony: 'пион', tulip: 'тюльпан', lily: 'лилию', gerbera: 'герберу', orchid: 'орхидею', hydrangea: 'гортензию' }, MAX = 15, hand = new T.Group(), moves = []; cam.add(hand); const glow = new T.PointLight('#fff1e4', .55, 1.5, 1.6); glow.position.set(.1, .12, -.45); cam.add(glow);
+  const sph = new T.Sphere(), hp = new T.Vector3();
+  function aimed(e, far) { // ближайший цветок под курсором, если его не закрывает стена или книга
+    v2.set(e.clientX / W * 2 - 1, 1 - (e.clientY - TOP) / H * 2); ray3.setFromCamera(v2, cam); let best = null, bd = far;
+    for (const b of garden.blooms) if (!b.taken) { sph.center.copy(b.p); sph.radius = b.s * 1.05; if (!ray3.ray.intersectSphere(sph, hp)) continue; const d = ray3.ray.origin.distanceTo(b.p); if (d < bd) { bd = d; best = b; } }
+    if (best) { const w = ray3.intersectObjects(walls, false)[0]; if (w && w.distance < bd - .15) return null; } return best; }
+  function slot(i) { // место цветка в букете
+    const s = .052, d = .95, a = i * 2.4, t = Math.sqrt(i / MAX) * .62, y = tan * d, x = tan * cam.aspect * d, dir = new T.Vector3(Math.cos(a) * t, 1, Math.sin(a) * t * .7 + .28).normalize();
+    return { p: new T.Vector3(x * (cam.aspect < .8 ? .52 : .66), -y * (cam.aspect < .8 ? .8 : .9), -d).addScaledVector(dir, .2 - t * .03), q: new T.Quaternion().setFromUnitVectors(Yup, dir), s }; }
+  function chip() { $('hand').hidden = !HAND.length; $('hcount').textContent = HAND.length >= MAX ? `Букет полный: ${MAX}` : `В букете: ${HAND.length}`; }
+  function hold(f) { f.g = garden.single(f.kind, f.c); hand.add(f.g); }
+  const setAt = (g, a) => { g.position.copy(a.p); g.quaternion.copy(a.q); g.scale.setScalar(a.s); };
+  const local = b => { cam.updateMatrixWorld(); return { p: cam.worldToLocal(b.p.clone()), q: cam.getWorldQuaternion(new T.Quaternion()).invert().multiply(b.q), s: b.s }; };
+  function takeFlower(b) { if (HAND.length >= MAX) { $('tip').textContent = 'Букет полный. Верните цветы, чтобы собрать новый'; $('tip').classList.add('on'); return; }
+    const f = { kind: b.kind, c: b.c, home: b }; hold(f); garden.show(b, false); HAND.push(f); const a = local(b); setAt(f.g, a); moves.push({ f, a, i: HAND.length - 1, t0: performance.now(), back: false }); Music.chime(HAND.length); chip(); gl.shadowMap.needsUpdate = true; }
+  function drop(f) { hand.remove(f.g); f.g.traverse(o => o.isInstancedMesh && o.dispose()); if (f.home) { garden.show(f.home, true); gl.shadowMap.needsUpdate = true; } }
+  $('hback').onclick = () => { moves.length = 0; HAND.splice(0).forEach((f, i) => f.home ? moves.push({ f, a: { p: f.g.position.clone(), q: f.g.quaternion.clone(), s: f.g.scale.x }, t0: performance.now() + i * 60, back: true }) : drop(f)); chip(); $('mus').focus({ preventScroll: true }); };
+  function fly2() { const now = performance.now(); for (let i = moves.length; i--;) { const m = moves[i], u = clamp(calm ? 1 : (now - m.t0) / 1100, 0, 1), k = u < .5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2, z = m.back ? local(m.f.home) : slot(m.i), g = m.f.g;
+      g.position.lerpVectors(m.a.p, z.p, k); g.position.y += Math.sin(k * Math.PI) * .12; g.quaternion.slerpQuaternions(m.a.q, z.q, k); g.scale.setScalar(m.a.s + (z.s - m.a.s) * k); if (u === 1) { moves.splice(i, 1); if (m.back) drop(m.f); } } }
+  for (const f of HAND) { f.home = null; hold(f); }
+  const settle = () => HAND.forEach((f, i) => { if (!moves.some(m => m.f === f)) setAt(f.g, slot(i)); }); settle(); chip(); addEventListener('resize', settle, on);
+  function pick(e) { v2.set(e.clientX / W * 2 - 1, 1 - (e.clientY - TOP) / H * 2); ray3.setFromCamera(v2, cam); const h = ray3.intersectObjects(covers, false)[0]; pick.d = h ? h.distance : 60; return h?.object.userData.g || null; }
+  let hf = null; function hoverFlower(f) { if (f === hf) return; hf = f; if (f) { setHover(null); $('tip').textContent = 'Взять ' + NAMES[f.kind]; } if (f || !hover) { $('tip').classList.toggle('on', !!f); cv.classList.toggle('on', !!f); } }
   function setHover(g) { if (g === hover) return; hover = g; cv.classList.toggle('on', !!g); $('tip').classList.toggle('on', !!g); if (g) $('tip').textContent = g.userData.b.title; }
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!ptr.size) moved = 0; ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; }, on);
-  cv.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !R.b) setHover(pick(e)); return; }
+  cv.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !R.b) { const g = pick(e), f = aimed(e, pick.d); if (f) hoverFlower(f); else { hoverFlower(null); setHover(g); } } return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (R.b) return;
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) goal.z = clamp(goal.z + (d - pinch) * .015, FAR, 2.6); pinch = d; mark(); return; }
     if (moved > 7) { cv.classList.add('drag'); setHover(null); goal.yaw -= dx / H * 1.7; goal.pitch = clamp(goal.pitch + dy / H * 1.2, -.45, .75); mark(); } }, on);
-  const up = e => { const had = ptr.delete(e.pointerId); cv.classList.remove('drag'); if (had && e.type === 'pointerup' && moved < 8 && !ptr.size && !R.b) { const g = pick(e); if (g) openBook(g.userData.b); } };
-  cv.addEventListener('pointerup', up, on); cv.addEventListener('pointercancel', up, on); cv.addEventListener('pointerleave', () => setHover(null), on);
+  const up = e => { const had = ptr.delete(e.pointerId); cv.classList.remove('drag'); if (had && e.type === 'pointerup' && moved < 8 && !ptr.size && !R.b) { const g = pick(e), f = aimed(e, pick.d); if (f && !R.busy) { hoverFlower(null); takeFlower(f); } else if (g) { hoverFlower(null); openBook(g.userData.b); } } };
+  cv.addEventListener('pointerup', up, on); cv.addEventListener('pointercancel', up, on); cv.addEventListener('pointerleave', () => { hoverFlower(null); setHover(null); }, on);
   cv.addEventListener('wheel', e => { e.preventDefault(); if (R.b) return; goal.z = clamp(goal.z - e.deltaY * .004, FAR, 2.6); mark(); }, { passive: false, ...on });
   addEventListener('keydown', e => { if (R.b || $('cat').open) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { goal.yaw = (Math.round(goal.yaw / (Math.PI / 4)) + d) * Math.PI / 4; if (goal.z <= FAR + .05) goal.z = zNear; mark(); } }, on);
 
@@ -284,7 +307,8 @@
       flames.forEach((f, i) => { const q = 1 + Math.sin(T1 * 11 + i * 2) * .07 + Math.sin(T1 * 23 + i * 5) * .05; if (f.material === flameM) { f.scale.set(.09 / q, .17 * q, 1); } else f.scale.setScalar(.6 * q); });
       lamp.intensity = D.lamp[1] * (1 + Math.sin(T1 * 7) * .02 + Math.sin(T1 * 13.7) * .02);
       for (const [b, a, c, s, v] of flies) { flyAt(T1 * v, s, pos); flyAt(T1 * v + .08, s, nxt); b.position.copy(pos); b.lookAt(nxt); const w = Math.sin(T1 * 17 * v + s) * .95 + .25; a.rotation.z = w; c.rotation.z = w; } }
-    if (mir.on) { cam.updateMatrixWorld(); mirror(); }
+    fly2(); if (!calm) hand.rotation.z = Math.sin(T1 * .9) * .006;
+    if (mir.on) { cam.updateMatrixWorld(); hand.visible = false; mirror(); hand.visible = true; }
     gl.render(scene, cam);
     // Слабое устройство: сначала убираем отражение, потом снижаем чёткость
     if (!window.KEEPQ && t - born > 4000 && !flight) { seen++; if (dt >= .034) slow++; if (seen === 50) { if (slow > 25) { if (mir.on) { mir.on = false; mir.k.value = 0; } else if (gl.getPixelRatio() > 1) { gl.setPixelRatio(Math.max(1, gl.getPixelRatio() - .5)); size(); } } seen = slow = 0; } }
