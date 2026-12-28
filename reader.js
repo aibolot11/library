@@ -12,7 +12,7 @@ BOOKS.forEach((b, i) => b.id = i);
 function paint() { // цвета книг и интерфейса из выбранного дизайна
   const C = DS.books; BOOKS.forEach((b, i) => b.color = C[(i * 5 + b.hall * 3 + (i / 8 | 0)) % C.length]);
   const s = document.documentElement.style; for (const k in DS.css) s.setProperty('--' + k, DS.css[k]); s.setProperty('--head', HEAD());
-  $('looks').innerHTML = Object.entries(DESIGNS).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === DKEY}"><i style="background:linear-gradient(135deg,${d.wall} 50%,${d.back} 50%)"></i>${d.name}</button>`).join('');
+  $('looks').innerHTML = Object.entries(DESIGNS).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === DKEY}"><i style="background:linear-gradient(135deg,${(d.chip || [d.wall])[0]} 50%,${(d.chip || [0, d.back])[1]} 50%)"></i>${d.name}</button>`).join('');
 }
 paint();
 $('drift').innerHTML = calm ? '' : Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-duration:${9 + (i * 7) % 8}s;animation-delay:-${(i * 13) % 17}s;scale:${.6 + (i * 5 % 7) / 8}"></i>`).join('');

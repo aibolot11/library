@@ -2,6 +2,7 @@
 const GARDEN = {
   rassvet: { kinds: ['peony', 'rose', 'hydrangea', 'orchid'], colors: ['#f4a9b8', '#fbe3e1', '#d9476c', '#f7c9cf', '#b81f45'] },
   polnoch: { kinds: ['lily', 'rose', 'orchid', 'hydrangea'], colors: ['#ffffff', '#c3cffb', '#8fa4ef', '#f2ecff', '#6d6fd0'] },
+  cherny: { kinds: ['redlily', 'whitelily'], colors: ['#d4202f', '#ffffff', '#7a0916', '#ece8e5', '#5d0711'] },
   kabinet: { kinds: ['rose', 'peony', 'tulip'], colors: ['#a80f1e', '#7d0a18', '#d8362f', '#f0d2a8', '#c2571f'] },
   sad: { kinds: ['lily', 'peony', 'tulip', 'gerbera', 'hydrangea', 'rose'], colors: ['#ff7f5c', '#fff3dc', '#ffbe3b', '#f0506f', '#f7a8c0'] },
   led: { kinds: ['rose', 'orchid', 'hydrangea', 'lily'], colors: ['#ffffff', '#c5ebf8', '#ffd0df', '#8fd0ea', '#f4fbff'] },
@@ -56,8 +57,8 @@ function makeGarden(T, { r, low, wind, set }) {
     peony(c) { const n = low ? 24 : 46; for (let i = 0; i < n; i++) { const t = i / (n - 1); put('ruffle', i * GA + r() * .3, .1 + 1.2 * t ** 1.25 + (r() - .5) * .25, .04 + .2 * t, .2 * (1 - t), .5 + .46 * t, c, .74 + .3 * t); } sepals(); },
     tulip(c) { for (let i = 0; i < 6; i++) put('cup', i * 1.0472, i % 2 ? .14 : .24, i % 2 ? .13 : .17, 0, 1.15, c, i % 2 ? .82 : 1); },
     lily(c) { for (let i = 0; i < 6; i++) put('long', i * 1.0472, i % 2 ? .8 : .92, .05, .02, 1.25, c, 1, i % 2 ? 1.25 : .95); for (let i = 0; i < 6; i++) { put('thin', i * 1.0472 + .5, .32, .02, .1, .8, '#dff0b8', 1, .16); M.copy(head).multiply(one.makeRotationY(i * 1.0472 + .5)).multiply(one.makeTranslation(0, .86, .28)).multiply(one.makeScale(.035, .03, .08)); S.seed[1].push([M.clone(), new T.Color('#a8501c')]); } },
-    redlily(c) { garden6('starR', c, '#5a0610', '#1b0506', '#7a0a18'); },
-    whitelily(c) { garden6('starW', c, '#e6ebc9', '#34120f', '#cfd8a4'); },
+    redlily() { garden6('starR', '#ffffff', '#5a0610', '#1b0506', '#7a0a18'); },
+    whitelily() { garden6('starW', '#ffffff', '#e6ebc9', '#34120f', '#cfd8a4'); },
     gerbera(c) { const n = low ? 15 : 24; for (let l = 0; l < 2; l++) for (let i = 0; i < n; i++) put('thin', (i + l * .5) * 6.2832 / n, 1.42 - l * .22, .16, .02 + l * .03, 1 - l * .2, c, 1 - l * .1, 1.15); for (let i = 0; i < 26; i++) { const a = i * GA, d = Math.sqrt(i / 26) * .22; M.copy(head).multiply(one.makeTranslation(Math.cos(a) * d, .1 - d * .15, Math.sin(a) * d)).multiply(one.makeScale(.035, .05, .035)); S.seed[1].push([M.clone(), new T.Color(i < 9 ? '#5b3015' : '#e2a52c')]); } },
     orchid(c) { for (let i = 0; i < 3; i++) put('long', i * 2.0944, 1.3, .03, 0, .9, c, .96, 1.5); for (const a of [1.0472, -1.0472]) put('round', a + Math.PI, 1.35, .03, .04, 1, c, 1.02, 1); put('cup', Math.PI, .7, .04, .05, .42, '#c23a76', 1, .9); M.copy(head).multiply(one.makeTranslation(0, .1, 0)).multiply(one.makeScale(.07, .09, .07)); S.seed[1].push([M.clone(), new T.Color('#f4d25a')]); },
     hydrangea(c) { const n = low ? 40 : 78; const keep = head.clone(); for (let i = 0; i < n; i++) { const y = 1 - i / n * 1.55, d = Math.sqrt(Math.max(0, 1 - y * y)), a = i * GA; Q.setFromUnitVectors(up, v1.set(Math.cos(a) * d, y, Math.sin(a) * d)); M.compose(v3.set(Math.cos(a) * d * .85, y * .85, Math.sin(a) * d * .85), Q, new T.Vector3(.34, .34, .34)); M.premultiply(keep); c0.set(c).offsetHSL((r() - .5) * .05, 0, (r() - .5) * .08); S.floret[1].push([M.clone(), c0.clone()]); } },
